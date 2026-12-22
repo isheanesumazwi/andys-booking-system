@@ -1,13 +1,30 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, CheckCircle2, LoaderCircle, Phone, X } from 'lucide-react';
+import { CalendarDays, CheckCircle2, ClipboardCheck, LoaderCircle, Phone, X } from 'lucide-react';
 import { AddToCalendar, SlotPicker } from './BookingFields.jsx';
-import { dateLabel, slotLabel, WORKSHOP } from './utils.js';
+import { displayPhone, telLink } from './business.js';
+import { dateLabel, slotLabel } from './utils.js';
+
+// Where the car is, from booking to collection. Cancelled and missed bookings don't show it.
+function trackerSteps(booking) {
+  const confirmed = ['Booked', 'Rescheduled', 'In Progress', 'Completed'].includes(booking.status);
+  const inWorkshop = ['In Progress', 'Completed'].includes(booking.status);
+  const ready = booking.status === 'Completed' || (inWorkshop && booking.ready === true);
+  const collected = booking.status === 'Completed';
+  return [
+    ['Booking received', true, ''],
+    ['Confirmed', confirmed, booking.status === 'Pending Confirmation' ? 'Andy will confirm by phone or email.' : ''],
+    ['In the workshop', inWorkshop, ''],
+    ['Ready for collection', ready, ready && !collected ? 'Your car is ready. Call to arrange collection if you need to.' : ''],
+    ['Collected', collected, ''],
+  ];
+}
 
 const STATUS_TEXT = { 'Pending Confirmation': 'Awaiting confirmation', Booked: 'Confirmed', Rescheduled: 'Confirmed', 'In Progress': 'In the workshop', Completed: 'Completed', Cancelled: 'Cancelled', 'No-show': 'Missed' };
 
 // Customers reach this page from the private link on their confirmation screen and emails.
 export default function ManageBooking() {
-  const token = new URLSearchParams(window.location.search).get('t') || '';
+  const [token, setToken] = useState(null);
+  useEffect(() => { setToken(new URLSearchParams(window.location.search).get('t') || ''); }, []);
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -18,6 +35,7 @@ export default function ManageBooking() {
   const [time, setTime] = useState('');
 
   useEffect(() => {
+    if (token === null) return undefined;
     let alive = true;
     fetch(`/api/manage?t=${encodeURIComponent(token)}`)
       .then(async (response) => {
@@ -57,12 +75,20 @@ export default function ManageBooking() {
 
   return <main className="public-main manage-main shell">
     <section className="booking-card manage-card" aria-labelledby="manage-heading">
-      <p className="eyebrow">YOUR BOOKING</p>
-      <h1 id="manage-heading">{booking ? `${booking.reg_no} · ${booking.make} ${booking.model}` : 'Manage your booking'}</h1>
+      <h1 id="manage-heading">{booking ? `${booking.reg_no}, ${[booking.make, booking.model].filter(Boolean).join(' ')}` : 'Your booking'}</h1>
       {loading && <p className="lookup-status" role="status"><LoaderCircle className="spin" size={18} aria-hidden="true" /> Finding your booking...</p>}
       {done && <div className="notice notice-success" role="status"><CheckCircle2 size={16} /> {done}</div>}
       {error && <div className="notice" role="alert">{error}</div>}
       {booking && <>
+        {!['Cancelled', 'No-show'].includes(booking.status) && (() => {
+          const steps = trackerSteps(booking);
+          // The latest stage reached is where the car is now.
+          const current = steps.reduce((last, [, done], index) => (done ? index : last), 0);
+          return <ol className="status-track" aria-label="Booking progress">{steps.map(([label, done, note], index) => <li key={label} className={`${done ? 'track-done' : ''} ${index === current ? 'track-current' : ''}`} aria-current={index === current ? 'step' : undefined}>
+            <span>{label}{done && index !== current && <span className="sr-only"> (done)</span>}{note && <small>{note}</small>}</span>
+          </li>)}</ol>;
+        })()}
+        {booking.health_check && <p className="health-link"><span><ClipboardCheck size={18} aria-hidden="true" /> {booking.approved_at ? 'You approved the recommended work.' : 'Your vehicle health check is ready.'}</span><a className="button button-primary button-small" href={`/health?t=${encodeURIComponent(token)}`}>See the health check</a></p>}
         <dl className="review-list manage-details">
           <div><dt>When</dt><dd><span>{booking.booking_time ? `${dateLabel(booking.booking_date, { weekday: 'long', day: 'numeric', month: 'long' })} at ${slotLabel(booking.booking_time)}` : dateLabel(booking.booking_date)}</span></dd></div>
           <div><dt>Service</dt><dd><span>{booking.service_type || 'To be confirmed'}</span></dd></div>
@@ -82,7 +108,7 @@ export default function ManageBooking() {
         </div>}
         {!booking.can_change && booking.status !== 'Cancelled' && <p className="muted">This booking can't be changed online any more. Please call us if anything has changed.</p>}
       </>}
-      <p className="manage-help"><Phone size={15} /> Need a hand? Call <a href={`tel:${WORKSHOP.phone.replace(/[^\d+]/g, '')}`}>{WORKSHOP.phone}</a></p>
+      <p className="manage-help"><Phone size={15} aria-hidden="true" /> Need a hand? Call <a href={telLink()}>{displayPhone()}</a></p>
     </section>
   </main>;
 }

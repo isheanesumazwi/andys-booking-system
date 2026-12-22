@@ -117,6 +117,11 @@ To inspect the built frontend, run `npm run preview` and open its printed URL (n
 | [`supabase/booking-contacts.sql`](supabase/booking-contacts.sql) | Apply after staff-access: matches phones on their last 10 digits, asks about changing an active booking when a known car is booked with a different phone, and saves a permanent copy of completed jobs. |
 | [`src/AdminCentre.jsx`](src/AdminCentre.jsx) / [`src/permissions.js`](src/permissions.js) / [`server/staff.js`](server/staff.js) | Admin centre, permission and role definitions, and the `/api/staff` login function. |
 | [`src/PhotoCarousel.jsx`](src/PhotoCarousel.jsx) / [`public/images/`](public/images/) | Home page workshop photo carousel. |
+| [`src/PublicSite.jsx`](src/PublicSite.jsx) / [`src/site.css`](src/site.css) | Public site: header, number-plate MOT check, opening badge, services, free times, find us, footer and the phone call bar. `site.css` holds the public design (Barlow type, Beechwood green, the number plate). |
+| [`src/BookingForm.jsx`](src/BookingForm.jsx) | The six-step booking form used on the website and in the dashboard. Labelled steps and saved progress (kept in the customer's browser for a week). |
+| [`src/business.js`](src/business.js) / [`src/seo.js`](src/seo.js) | Business details for Google's AutoRepair listing (placeholders marked TODO) and each page's title, description and canonical address. |
+| [`src/entry-server.jsx`](src/entry-server.jsx) / [`scripts/prerender.mjs`](scripts/prerender.mjs) | Build-time pre-rendering of `/`, `/book`, `/help` and `/privacy` into real HTML, plus titled shells for `/admin`, `/manage` and `/health`. |
+| [`supabase/customer-tools.sql`](supabase/customer-tools.sql) / [`server/customer.js`](server/customer.js) | Run after `feedback.sql`: MOT and service reminder sign-ups, guide prices, "ready for collection" on the booking page, and the vehicle health check link (`/api/reminders`, `/api/health`). |
 | [`src/JobCard.jsx`](src/JobCard.jsx) / [`src/jobCard.js`](src/jobCard.js) | Job card form, digital vehicle inspection diagram, printable receipt, checklist data and cost totals. |
 | [`tests/`](tests/) | Node tests for validation, calendar, providers and API adapters; isolated PGlite PostgreSQL migration/permission tests. No live database is used. |
 | [`package.json`](package.json) / [`package-lock.json`](package-lock.json) | npm commands, dependency declarations, and reproducible dependency versions. |
@@ -141,7 +146,23 @@ To inspect the built frontend, run `npm run preview` and open its printed URL (n
 **Reviews and feedback** (`feedback.sql`, run after `owner-tools.sql`; safe to rerun):
 - A **Rate us** button in the site footer and a **Leave a review** button on the home page open a short form: a 1 to 5 star rating, optional comments and name, and a tick box to allow it on the website. It goes through `/api/feedback`, with the same trap field and optional Turnstile check as bookings, and needs `SUPABASE_SERVICE_ROLE_KEY`. The workshop gets an email for each one.
 - People with the Admin centre permission see everything under **Reviews** in the dashboard. **Approve and publish** puts a review on the home page straight away; **Hide** or **Take off website** removes it. Feedback sent as private can never be published, which the database enforces.
-- The home page shows the newest 12 approved reviews and their average rating.
+- The home page shows the newest 12 approved reviews and their average rating, once at least 3 are approved. Until then the section is hidden and the footer's **Rate us** link collects them.
+
+**Customer tools** (`customer-tools.sql`, run after `feedback.sql`; safe to rerun). Until it is run, the features below show a "not set up" message to staff and are hidden from customers:
+- *Number-plate check:* the home page hero checks a registration with the DVSA lookup and shows the make, model and MOT due date, then **Book an MOT**, **Book a service or repair** (both fill in the booking form) or **Remind me before it's due**.
+- *Reminders:* customers sign up from the plate check or the footer. Staff see them under **MOT due** with WhatsApp and email buttons. Reminders are sent by staff; nothing is sent automatically yet.
+- *Guide prices:* set in **Admin centre > Guide prices**. The home page shows a price guide with a rough total only when at least one price is saved.
+- *Booking status:* the customer's private link (`/manage`) shows Booking received, Confirmed, In the workshop, Ready for collection (when the job card's QC is passed) and Collected.
+- *Vehicle health check:* the job card has **Send by WhatsApp**, **Copy link** and **Preview**. The customer's page (`/health`) shows red, amber and green results from the 50-point checklist, the additional work, notes, tyre tread and inspection photos (signed links that last an hour), with an **Approve the recommended work** button. Prices are never shown. Approval is recorded on the job and emailed to the workshop.
+
+**Staff sign-in security:**
+- *Two-step login:* each person turns it on from the shield icon in the dashboard sidebar, using an authenticator app. Once it's on, the database refuses everything until the code has been entered (installed by `customer-tools.sql`). TOTP is on by default in Supabase under **Authentication > Multi-factor**. The owner should turn it on first.
+- *Rate limiting:* Supabase limits sign-in attempts per IP address (**Authentication > Rate limits**). The page also pauses after three wrong passwords, doubling up to five minutes. For a CAPTCHA on sign-in, turn on Turnstile in **Authentication > Bot and abuse protection** with the same site key, then set `VITE_LOGIN_CAPTCHA=true` in Netlify.
+- The **Staff login** link is in the site footer, not the main menu.
+
+**Search engines and link previews:** `npm run build` pre-renders the public pages, so a plain fetch gets the real content. Each page has its own title, description and canonical link; `/admin`, `/manage` and `/health` are `noindex`. Home and help carry AutoRepair structured data (address, phone, opening hours). Fill in the TODOs in `src/business.js` (map position, price band, Google Business Profile link). Canonical links use Netlify's `URL` (the custom domain once added) or `SITE_URL`. The opening hours in the HTML and structured data come from the database at build time, so trigger a new deploy after changing opening hours.
+
+**Updating the live site for this version:** run `supabase/customer-tools.sql` in the Supabase SQL Editor, then deploy. Don't rerun `staff-access.sql` on its own: later files replace some of its functions.
 
 **Admin centre:** people with the Admin centre permission can add team members, tick what each can do and deactivate or remove them. Rules are enforced in the database, and prices are not sent to anyone without the Prices & payments permission. The site must keep one active administrator. Creating logins and resetting passwords need the server-only `SUPABASE_SERVICE_ROLE_KEY`; without it, logins can be created in Supabase and added by email. Staff change their own password from the key icon in the sidebar.
 

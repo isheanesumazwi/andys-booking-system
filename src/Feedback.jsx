@@ -92,28 +92,31 @@ export function FeedbackButton({ className = 'feedback-link', children }) {
   </>;
 }
 
-// Approved reviews on the home page. Until there are any, a small invitation to leave the first one.
+// The site only shows reviews once there are enough to be useful. Before that, the footer's "Rate us" button collects them.
+export const MIN_PUBLIC_REVIEWS = 3;
+
+// Approved reviews on the home page.
 export function Reviews() {
   const [data, setData] = useState(null);
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) return undefined;
     let alive = true;
     supabase.rpc('published_reviews').then(({ data: result, error }) => { if (alive && !error) setData(result); });
     return () => { alive = false; };
   }, []);
   const reviews = data?.reviews || [];
+  if (!data || data.count < MIN_PUBLIC_REVIEWS || reviews.length === 0) return null;
   return <section className="reviews shell" aria-labelledby="reviews-heading">
-    <div className="reviews-heading">
-      <div><p className="eyebrow"><span className="tiny-line" /> CUSTOMER REVIEWS</p><h2 id="reviews-heading">What our customers say</h2>
-        {data?.count > 0 && <p className="reviews-average"><Stars rating={Number(data.average)} size={18} /> <strong>{Number(data.average).toFixed(1)}</strong> from {data.count} {data.count === 1 ? 'review' : 'reviews'}</p>}</div>
-      <FeedbackButton className="button button-outline button-small"><MessageSquareText size={16} aria-hidden="true" /> Leave a review</FeedbackButton>
+    <div className="section-head reviews-heading">
+      <div><h2 id="reviews-heading">What customers say</h2>
+        <p className="reviews-average"><Stars rating={Number(data.average)} size={18} /><span><strong>{Number(data.average).toFixed(1)} out of 5</strong>, from {data.count} reviews</span></p></div>
+      <FeedbackButton className="button button-outline"><MessageSquareText size={16} aria-hidden="true" /> Leave a review</FeedbackButton>
     </div>
-    {reviews.length === 0 ? <p className="muted reviews-empty">No reviews yet. Been in recently? We'd love to hear how it went.</p>
-      : <ul className="review-cards">{reviews.map((review) => <li key={review.id}>
-        <Stars rating={review.rating} />
-        {review.comment && <p>{review.comment}</p>}
-        <small>{review.name || 'A customer'} · {dateLabel(review.date, { month: 'long', year: 'numeric' })}</small>
-      </li>)}</ul>}
+    <ul className="review-cards">{reviews.map((review) => <li key={review.id}>
+      <Stars rating={review.rating} />
+      {review.comment && <p>{review.comment}</p>}
+      <small>{review.name || 'A customer'}, {dateLabel(review.date, { month: 'long', year: 'numeric' })}</small>
+    </li>)}</ul>
   </section>;
 }
 

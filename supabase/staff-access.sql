@@ -25,12 +25,32 @@ insert into public.staff (user_id, full_name, email, role, permissions)
   from public.app_admins a join auth.users u on u.id = a.user_id
   on conflict (user_id) do nothing;
 
+-- Staff who have turned on two-step login must have used it in this session (Supabase marks the session aal2).
+-- Staff who haven't turned it on are not affected.
+create or replace function public.mfa_satisfied()
+returns boolean
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  claims text := current_setting('request.jwt.claims', true);
+  enrolled boolean := false;
+begin
+  if coalesce(claims, '') <> '' and (claims::jsonb ->> 'aal') = 'aal2' then return true; end if;
+  if to_regclass('auth.mfa_factors') is null then return true; end if;
+  execute 'select exists (select 1 from auth.mfa_factors where user_id = $1 and status = ''verified'')' into enrolled using auth.uid();
+  return not enrolled;
+end;
+$$;
+revoke all on function public.mfa_satisfied() from public, anon;
+grant execute on function public.mfa_satisfied() to authenticated;
+
 create or replace function public.has_permission(p_permission text)
 returns boolean
 language sql stable security definer set search_path = ''
 as $$
   select exists (select 1 from public.staff
-    where user_id = auth.uid() and active and p_permission = any(permissions));
+    where user_id = auth.uid() and active and p_permission = any(permissions))
+    and public.mfa_satisfied();
 $$;
 revoke all on function public.has_permission(text) from public, anon;
 grant execute on function public.has_permission(text) to authenticated;
@@ -39,7 +59,7 @@ create or replace function public.is_workshop_admin()
 returns boolean
 language sql stable security definer set search_path = ''
 as $$
-  select exists (select 1 from public.staff where user_id = auth.uid() and active);
+  select exists (select 1 from public.staff where user_id = auth.uid() and active) and public.mfa_satisfied();
 $$;
 
 revoke select, update, delete on public.jobs, public.customers, public.vehicles from authenticated;

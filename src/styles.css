@@ -769,7 +769,6 @@ input[type="checkbox"] { accent-color: var(--green); width: 16px; height: 16px; 
 .brand-logo img { display: block; width: 188px; height: auto; }
 .public-nav > a { transition: color .2s; }
 .public-nav > a:hover { color: var(--green); }
-.nav-short { display: none; }
 .login-logo { display: block; width: 190px; height: auto; margin-bottom: 4px; }
 .sidebar-logo { display: block; width: min(176px, calc(100% - 22px)); height: auto; margin: -4px 11px 28px; }
 .receipt-logo { display: block; width: 130px; height: auto; margin-bottom: 10px; }
@@ -785,8 +784,6 @@ input[type="checkbox"] { accent-color: var(--green); width: 16px; height: 16px; 
 @media (max-width: 700px) {
   .public-header { padding-top: 12px; padding-bottom: 12px; }
   .brand-logo img { width: 128px; }
-  .nav-full { display: none; }
-  .nav-short { display: inline; }
 }
 @media (max-width: 640px) {
   .footer-brand { flex-direction: column; gap: 10px; }
@@ -863,3 +860,25 @@ input, textarea, select { scroll-margin: 96px 0 140px; }
   .feedback-list li { padding: 16px 15px; }
   .feedback-modal .modal-body { padding: 18px 16px 22px; }
 }
+
+/* Health check link on the job card */
+.health-sender { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 16px; padding: 14px 16px; border: 1px solid #cfe0c6; border-radius: 12px; background: #f4f9f0; }
+.health-sender > div:first-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.health-sender strong { font-size: 13px; color: #1d3328; }
+.health-sender small { font-size: 12px; color: #5e6c5b; overflow-wrap: anywhere; }
+.health-sender-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.reminder-panel { margin-top: 24px; }
+
+/* Staff sign-in and two-step login */
+.login-page { font-family: var(--font-text); }
+.login-heading h1 { font-family: var(--font-display); font-size: 30px; font-weight: 600; letter-spacing: 0; color: #183c30; margin: 18px 0 6px; }
+.login-heading .muted { font-size: 15px; }
+.login-card .field > span { font-size: 14px; }
+.login-card input:not([type="checkbox"]) { font-size: 16px; min-height: 48px; border-radius: 10px; }
+.login-button { justify-content: center !important; gap: 10px; min-height: 48px; font-size: 16px; border-radius: 10px; }
+.login-button > svg:first-child { margin-right: 0 !important; }
+.two-step-signout { margin: 16px 0 0; }
+.two-step { display: grid; gap: 14px; justify-items: start; }
+.two-step .muted { font-size: 13px; }
+.two-step-qr { width: 180px; height: 180px; background: #fff; border: 1px solid var(--border); border-radius: 8px; }
+.two-step-secret code { font-size: 13px; word-break: break-all; background: #f1f4eb; padding: 3px 6px; border-radius: 4px; }

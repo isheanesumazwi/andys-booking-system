@@ -3,11 +3,18 @@ export const JOB_STATUSES = ['Pending Confirmation', 'Booked', 'In Progress', 'R
 export const CLOSED_STATUSES = ['Completed', 'Cancelled', 'No-show'];
 export const PAYMENT_STATUSES = ['Unpaid', 'Paid', 'Pay Later'];
 export const WORKSHOP = { name: "Beechwood Car Care", address: '1A Warwick Rd, Newport NP19 8JJ, United Kingdom', phone: '+44 7915 392353', email: 'andybeechwoodcarcare@gmail.com' };
+// Name and one-line summary. The names must stay as they are: the database confirms these three straight away.
 export const SERVICE_PACKAGES = [
-  ['Interim service', 'Oil and oil filter change'],
-  ['Full service', 'Oil, oil and air filter change, plus a top-up of brake fluid and coolant if needed'],
-  ['Major service', 'Oil, oil and air filter change, brake fluid and coolant flushed and replaced, and a new pollen filter'],
+  ['Interim service', 'Engine oil and oil filter change, with our free battery and safety checks.'],
+  ['Full service', 'Our 50-point service checklist, with new oil, oil filter and air filter.'],
+  ['Major service', 'Everything in a full service, plus brake fluid and coolant replaced and a new pollen filter.'],
 ];
+// What each package covers, taken from the workshop's 50-point service checklist.
+export const SERVICE_CHECKS = {
+  'Interim service': ['New engine oil and oil filter', 'Fluid levels topped up', 'Free battery check', 'Free suspension and safety check'],
+  'Full service': ['New engine oil, oil filter and air filter', 'Brake fluid and coolant topped up', 'Brakes, steering, suspension and exhaust inspected', 'Lights, wipers, tyres and battery checked', 'Road test and service book stamped'],
+  'Major service': ['Everything in a full service', 'Brake fluid replaced', 'Coolant flushed and replaced', 'New pollen filter'],
+};
 export const isAutoConfirmed = (service) => SERVICE_PACKAGES.some(([name]) => name.toLowerCase() === service.trim().toLowerCase());
 export const slotLabel = (slot) => { const hour = Number(slot.slice(0, 2)); return `${hour > 12 ? hour - 12 : hour}:${slot.slice(3, 5)}${hour >= 12 ? 'pm' : 'am'}`; };
 // Used until the owner's saved opening hours load, and if they can't be loaded.
@@ -28,7 +35,7 @@ const DAY_NAMES = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 
 const listText = (items) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0] || '');
 export const openDaysText = (settings = DEFAULT_SETTINGS) => listText([...settings.open_days].sort().map((day) => DAY_NAMES[day - 1])) || 'selected days';
 export const openingHoursText = (settings = DEFAULT_SETTINGS) => `${openDaysText(settings)}, ${slotLabel(settings.open_time)} to ${slotLabel(settings.close_time)}`;
-export const SERVICES = [...SERVICE_PACKAGES.map(([name]) => name), 'MOT', 'MOT and Service', 'Service', 'Brake pads, discs and repair', 'Starter Motor replacement', 'Alternator replacement', 'Fault Finder'];
+export const SERVICES = [...SERVICE_PACKAGES.map(([name]) => name), 'MOT', 'MOT and service', 'Service', 'Brake pads, discs and repair', 'Starter motor replacement', 'Alternator replacement', 'Fault finding'];
 export const normalizeRegistration = (value) => value.toUpperCase().replace(/\s/g, '');
 export const normalizePostcode = (value) => {
   const compact = value.toUpperCase().replace(/\s/g, '');
@@ -136,4 +143,37 @@ export function jobsCsv(jobs, showCosts = false) {
       ...(showCosts ? [Number(job.amount_due || 0).toFixed(2), job.payment_status || ''] : [])];
   });
   return `﻿${[header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
+}
+
+// The current date and time at the workshop, whatever the visitor's own time zone.
+export function workshopNow(now = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(now).map((part) => [part.type, part.value]));
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+}
+
+// "Open now until 5:30pm" or when it next opens, for the badge on the home page.
+export function openStatus(settings = DEFAULT_SETTINGS, now = new Date()) {
+  const { date, time } = workshopNow(now);
+  const open = slotLabel(settings.open_time);
+  if (isOpenOn(date, settings) && time >= settings.open_time && time < settings.close_time) return { open: true, text: `Open now until ${slotLabel(settings.close_time)}` };
+  for (let offset = 0; offset < 120; offset += 1) {
+    const day = addDays(date, offset);
+    if (!isOpenOn(day, settings) || (offset === 0 && time >= settings.open_time)) continue;
+    if (offset === 0) return { open: false, text: `Opens today at ${open}` };
+    if (offset === 1) return { open: false, text: `Opens tomorrow at ${open}` };
+    return { open: false, text: `Opens ${dateLabel(day, offset < 7 ? { weekday: 'long' } : { weekday: 'long', day: 'numeric', month: 'long' })} at ${open}` };
+  }
+  return { open: false, text: 'Closed. Call to arrange a visit' };
+}
+
+// How a car's MOT date reads after a number-plate check.
+export function motState(dueDate, today = localDate()) {
+  if (!dueDate) return { tone: 'unknown', text: "We couldn't find an MOT date for this car." };
+  const days = Math.round((new Date(`${dueDate}T12:00:00`) - new Date(`${today}T12:00:00`)) / 86400000);
+  const when = dateLabel(dueDate);
+  if (days < 0) return { tone: 'expired', days, text: `MOT expired on ${when}` };
+  if (days === 0) return { tone: 'due', days, text: 'MOT due today' };
+  if (days <= 30) return { tone: 'due', days, text: `MOT due in ${days} ${days === 1 ? 'day' : 'days'}, on ${when}` };
+  return { tone: 'ok', days, text: `MOT valid until ${when}` };
 }
