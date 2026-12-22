@@ -102,9 +102,12 @@ export function parseVehicle(payload) {
   const rawYear = data.year ?? data.Year ?? data.yearOfManufacture ?? data.ManufactureYear ?? data.manufactureYear ?? data.manufactureDate?.slice(0, 4);
   const year = Number(rawYear);
   const capacity = data.engine_capacity ?? data.engineCapacity ?? data.EngineCapacity ?? data.engineSize ?? null;
-  const latestTest = Array.isArray(data.motTests)
-    ? [...data.motTests].sort((left, right) => String(right.completedDate || '').localeCompare(String(left.completedDate || '')))[0]
-    : null;
+  const tests = Array.isArray(data.motTests)
+    ? [...data.motTests].sort((left, right) => String(right.completedDate || '').localeCompare(String(left.completedDate || '')))
+    : [];
+  const latestTest = tests[0] || null;
+  // A failed test has no expiry, so the MOT runs until the last pass expires. New cars have a first-test date instead.
+  const dueDate = tests.find((test) => typeof test.expiryDate === 'string')?.expiryDate ?? (typeof data.motTestDueDate === 'string' ? data.motTestDueDate : null);
   return {
     make: make.trim().slice(0, 100),
     model: model.trim().slice(0, 100),
@@ -114,6 +117,7 @@ export function parseVehicle(payload) {
     colour: typeof (data.primaryColour ?? data.colour ?? data.color) === 'string' ? (data.primaryColour ?? data.colour ?? data.color).slice(0, 50) : null,
     mot_status: typeof latestTest?.testResult === 'string' ? latestTest.testResult.slice(0, 50) : null,
     mot_expiry_date: typeof latestTest?.expiryDate === 'string' ? latestTest.expiryDate : null,
+    mot_due_date: dueDate && /^\d{4}[.-]\d{2}[.-]\d{2}/.test(dueDate) ? dueDate.slice(0, 10).replaceAll('.', '-') : null,
     tax_status: null,
     tax_due_date: null,
     tax_lookup_configured: false,
@@ -219,6 +223,7 @@ export async function vehicleLookup(method, registration, env, fetcher = fetch) 
           colour: enquiry.body.colour ?? (result.status === 200 ? result.body.colour : null),
           mot_status: enquiry.body.mot_status ?? (result.status === 200 ? result.body.mot_status : null),
           mot_expiry_date: enquiry.body.mot_expiry_date ?? (result.status === 200 ? result.body.mot_expiry_date : null),
+          mot_due_date: enquiry.body.mot_expiry_date ?? (result.status === 200 ? result.body.mot_due_date : null),
         },
       };
     }

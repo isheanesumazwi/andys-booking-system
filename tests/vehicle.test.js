@@ -6,7 +6,7 @@ const env = { RAPIDAPI_KEY: 'test-key', RAPIDAPI_HOST: 'uk-vehicle-data1.p.rapid
 test('parses common provider response shapes without leaking provider payload', () => {
   assert.deepEqual(parseVehicle({ data: { make: 'Ford', model: 'Focus', yearOfManufacture: '2018', engineCapacity: 1598, secret: 'ignored' } }), {
     make: 'Ford', model: 'Focus', year: 2018, engine_capacity: '1598', fuel_type: null, colour: null,
-    mot_status: null, mot_expiry_date: null, tax_status: null, tax_due_date: null, tax_lookup_configured: false, tax_lookup_error: false,
+    mot_status: null, mot_expiry_date: null, mot_due_date: null, tax_status: null, tax_due_date: null, tax_lookup_configured: false, tax_lookup_error: false,
   });
   assert.equal(parseVehicle({ CarMake: { CurrentTextValue: 'Volkswagen' }, CarModel: { CurrentTextValue: 'Golf' } }).model, 'Golf');
   const vehicle = parseVehicle({ registration: 'AB12CDE', make: 'FORD', model: 'FOCUS', fuelType: 'PETROL', primaryColour: 'BLUE', motTests: [
@@ -15,6 +15,12 @@ test('parses common provider response shapes without leaking provider payload', 
   ] });
   assert.equal(vehicle.mot_status, 'PASSED');
   assert.equal(vehicle.mot_expiry_date, '2025.02.01');
+  assert.equal(vehicle.mot_due_date, '2025-02-01');
+  // A failed retest has no expiry, so the last pass still sets the due date. New cars use their first-test date.
+  assert.equal(parseVehicle({ make: 'Ford', model: 'Ka', motTests: [
+    { completedDate: '2025-02-03', testResult: 'FAILED' }, { completedDate: '2024-02-01', testResult: 'PASSED', expiryDate: '2025-02-10' },
+  ] }).mot_due_date, '2025-02-10');
+  assert.equal(parseVehicle({ make: 'Kia', model: 'Ceed', motTestDueDate: '2027-06-30' }).mot_due_date, '2027-06-30');
   assert.equal(vehicle.fuel_type, 'PETROL');
   assert.equal(vehicle.colour, 'BLUE');
   assert.throws(() => parseVehicle({ error: 'not found' }));
@@ -80,7 +86,7 @@ test('adds DVLA tax and vehicle details using the separate server-only VES key',
   assert.equal(result.status, 200);
   assert.deepEqual(result.body, {
     make: 'FORD', model: 'Focus', year: 2018, engine_capacity: '1598', fuel_type: 'PETROL', colour: 'BLUE',
-    mot_status: 'Valid', mot_expiry_date: null, tax_status: 'Taxed', tax_due_date: '2027-05-01',
+    mot_status: 'Valid', mot_expiry_date: null, mot_due_date: null, tax_status: 'Taxed', tax_due_date: '2027-05-01',
     tax_lookup_configured: true, tax_lookup_error: false,
   });
 });
@@ -140,7 +146,7 @@ test('DVSA uses client credentials, official endpoint, and server-only headers w
   assert.equal(lookups, 2);
   for (const result of results) assert.deepEqual(result, { status: 200, body: {
     make: 'FORD', model: 'FOCUS', year: 2018, engine_capacity: '1598', fuel_type: null, colour: null,
-    mot_status: null, mot_expiry_date: null, tax_status: null, tax_due_date: null, tax_lookup_configured: false, tax_lookup_error: false,
+    mot_status: null, mot_expiry_date: null, mot_due_date: null, tax_status: null, tax_due_date: null, tax_lookup_configured: false, tax_lookup_error: false,
   } });
   await vehicleLookup('GET', 'AB12CDE', dvsa, fetcher);
   assert.equal(tokens, 1);

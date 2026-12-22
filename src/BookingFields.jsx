@@ -5,9 +5,11 @@ import supabase from './supabaseClient.js';
 import { bookingDates, dateLabel, DEFAULT_SETTINGS, localDate, normalizePostcode, openDaysText, slotLabel, slotTimes, validPostcode } from './utils.js';
 
 // The owner's opening days and hours, fetched once per page and shared by everything that needs them.
+// Pre-rendered pages carry the hours they were built with, so the first render matches the HTML.
 let settingsRequest = null;
+const initialSettings = () => globalThis.__BW_SETTINGS__ || DEFAULT_SETTINGS;
 export function useBookingSettings() {
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState(initialSettings);
   useEffect(() => {
     if (!supabase) return undefined;
     let alive = true;

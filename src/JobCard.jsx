@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BadgeCheck, CarFront, Check, Camera, ChevronRight, ClipboardCheck, LoaderCircle, NotebookPen, Package, Plus, ScanSearch, Search, Stethoscope, Trash2 } from 'lucide-react';
 import { CHECK_LABELS, CHECK_RESULTS, CHECKLIST, DAMAGE_TYPES, JOB_PHOTO_BUCKET, WHEEL_POSITIONS, cardTotals, checkSummary, jobProgress, labourCost, partCost, withLabourCost } from './jobCard.js';
-import { dateLabel, jobContact, jobMatches, money, slotLabel, WORKSHOP, CLOSED_STATUSES } from './utils.js';
+import { dateLabel, jobContact, jobMatches, money, slotLabel, whatsappLink, WORKSHOP, CLOSED_STATUSES } from './utils.js';
 import { Field } from './BookingFields.jsx';
 import supabase from './supabaseClient.js';
 
@@ -316,4 +316,36 @@ export function JobCardsBoard({ jobs, loading, authorized, showCosts = true, onO
       </button>)}</div>}
     <div className="agenda-footer"><span>{listed.length} {listed.length === 1 ? 'job card' : 'job cards'}</span></div>
   </section>;
+}
+
+// The customer's health check link: send it by WhatsApp or copy it, and see whether they've approved the work.
+export function HealthCheckSender({ jobId, phone, firstName, car }) {
+  const [link, setLink] = useState(null);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc('health_check_link', { p_job_id: jobId }).then(({ data, error: dbError }) => {
+      if (!alive) return;
+      if (dbError) { setError(dbError.code === 'PGRST202' ? 'Health checks are not set up yet. Run supabase/customer-tools.sql in Supabase.' : dbError.message); return; }
+      setLink({ url: `${window.location.origin}/health?t=${data.token}`, approval: data.approval });
+    });
+    return () => { alive = false; };
+  }, [jobId]);
+  if (error) return <p className="notice">{error}</p>;
+  if (!link) return null;
+  const message = `Hi ${firstName || 'there'}, here's the health check for your ${car}, with photos and anything that needs attention: ${link.url}`;
+  const whatsapp = whatsappLink(phone, message);
+  async function copy() {
+    try { await navigator.clipboard.writeText(link.url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { window.prompt('Copy this link:', link.url); }
+  }
+  return <div className="health-sender">
+    <div><strong>Customer health check</strong>
+      <small>{link.approval ? `Approved by the customer on ${dateLabel(link.approval.approved_at.slice(0, 10))}${link.approval.note ? `: "${link.approval.note}"` : '.'}` : 'Red, amber and green results, photos and an approve button. Prices are never shown.'}</small></div>
+    <div className="health-sender-actions">
+      {whatsapp && <a className="button button-primary button-small" href={whatsapp} target="_blank" rel="noreferrer">Send by WhatsApp</a>}
+      <button type="button" className="button button-outline button-small" onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
+      <a className="button button-outline button-small" href={link.url} target="_blank" rel="noreferrer">Preview</a>
+    </div>
+  </div>;
 }

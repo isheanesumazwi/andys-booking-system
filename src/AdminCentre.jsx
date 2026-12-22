@@ -154,3 +154,72 @@ export default function AdminCentre({ currentUserId, onChanged }) {
     </section>
   </div>;
 }
+
+// Two-step login with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password...).
+export function TwoStepLogin({ onDone }) {
+  const [factors, setFactors] = useState(null);
+  const [setup, setSetup] = useState(null);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const load = useCallback(async () => {
+    const { data, error: authError } = await supabase.auth.mfa.listFactors();
+    if (authError) { setError(authError.message); setFactors([]); return; }
+    setFactors(data.totp || []);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  async function start() {
+    setBusy(true);
+    setError('');
+    // A half-finished setup from before would block a new one.
+    const { data: all } = await supabase.auth.mfa.listFactors();
+    for (const factor of (all?.all || []).filter((item) => item.status !== 'verified')) await supabase.auth.mfa.unenroll({ factorId: factor.id });
+    const { data, error: authError } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Authenticator ${new Date().toISOString().slice(0, 10)}` });
+    setBusy(false);
+    if (authError) { setError(authError.message); return; }
+    setSetup({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
+  }
+  async function confirm(event) {
+    event.preventDefault();
+    if (!/^\d{6}$/.test(code.trim())) { setError('Enter the 6-digit code from your authenticator app.'); return; }
+    setBusy(true);
+    setError('');
+    const { error: authError } = await supabase.auth.mfa.challengeAndVerify({ factorId: setup.id, code: code.trim() });
+    setBusy(false);
+    if (authError) { setError(authError.message); return; }
+    setSetup(null);
+    setCode('');
+    await load();
+  }
+  async function turnOff(factor) {
+    if (!window.confirm('Turn off two-step login? Your account will only be protected by your password.')) return;
+    setBusy(true);
+    const { error: authError } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
+    setBusy(false);
+    if (authError) { setError(authError.message); return; }
+    await load();
+  }
+
+  if (factors === null) return <p className="muted">Loading...</p>;
+  const active = factors.filter((factor) => factor.status === 'verified');
+  return <div className="two-step">
+    {active.length > 0 && !setup && <>
+      <p className="notice notice-success" role="status">Two-step login is on. Each sign-in asks for a code from your authenticator app.</p>
+      {active.map((factor) => <button key={factor.id} type="button" className="button button-outline" disabled={busy} onClick={() => turnOff(factor)}>Turn off two-step login</button>)}
+    </>}
+    {active.length === 0 && !setup && <>
+      <p className="muted">After your password, sign-in will also ask for a 6-digit code from an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator. Someone who learns your password still can't get in.</p>
+      <button type="button" className="button button-primary" disabled={busy} onClick={start}>{busy ? 'Starting...' : 'Turn on two-step login'}</button>
+    </>}
+    {setup && <form onSubmit={confirm}>
+      <p className="muted">1. Scan this code with your authenticator app, or type in the key below it.</p>
+      <img className="two-step-qr" src={setup.qr} alt="QR code to add Beechwood Car Care to your authenticator app" width="180" height="180" />
+      <p className="two-step-secret"><small>Key</small> <code>{setup.secret}</code></p>
+      <Field label="2. Enter the 6-digit code it shows"><input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></Field>
+      <button className="button button-primary" disabled={busy}>{busy ? 'Checking...' : 'Turn on'}</button>
+    </form>}
+    {error && <p className="notice" role="alert">{error}</p>}
+    {onDone && !setup && <button type="button" className="text-button" onClick={onDone}>Close</button>}
+  </div>;
+}

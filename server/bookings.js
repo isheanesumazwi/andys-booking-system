@@ -87,7 +87,11 @@ export async function manageBooking(method, token, body, env, { fetcher = fetch,
   try {
     if (method === 'GET') {
       const booking = await rpc(url, serviceKey, 'booking_by_token', { p_token: key }, fetcher);
-      return booking ? { status: 200, body: { booking } } : { status: 404, body: { error: 'This booking link is not valid.' } };
+      if (!booking) return { status: 404, body: { error: 'This booking link is not valid.' } };
+      // Ready for collection and the health check come from customer-tools.sql. Until it is run, they're simply left out.
+      let progress = null;
+      try { progress = await rpc(url, serviceKey, 'booking_progress_by_token', { p_token: key }, fetcher); } catch { progress = null; }
+      return { status: 200, body: { booking: progress ? { ...booking, ...progress } : booking } };
     }
     let booking;
     if (body.action === 'cancel') booking = await rpc(url, serviceKey, 'cancel_booking_by_token', { p_token: key }, fetcher);

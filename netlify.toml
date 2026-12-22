@@ -10,6 +10,13 @@
   node_bundler = "esbuild"
 
 [[redirects]]
+  from = "/about"
+  to = "/help"
+  status = 301
+
+# Pre-rendered pages (/, /book, /help, /privacy) and the dashboard and private-link pages are real files.
+# Anything else falls back to the app.
+[[redirects]]
   from = "/*"
-  to = "/index.html"
+  to = "/app.html"
   status = 200
