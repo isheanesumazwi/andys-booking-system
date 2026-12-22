@@ -1,7 +1,4 @@
--- Run after setup.sql, booking-updates.sql and job-cards.sql, including on existing installations.
 -- Lets customers describe any work they need instead of choosing only from the preset services.
--- If booking-updates.sql is ever rerun, rerun this file afterwards.
-begin;
 
 alter table public.jobs drop constraint if exists jobs_service_type_check;
 alter table public.jobs add constraint jobs_service_type_check check (length(service_type) <= 200);
@@ -106,4 +103,3 @@ $$;
 revoke all on function public.amend_booking(bigint,jsonb) from public, anon;
 grant execute on function public.amend_booking(bigint,jsonb) to authenticated;
 
-commit;

@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
+import { sql } from './sql.js';
 
 const owner = '11111111-1111-4111-8111-111111111111';
 const outsider = '22222222-2222-4222-8222-222222222222';
 
 test('booking migrations enforce transactional edits and owner-only deletion', async (t) => {
   const db = new PGlite();
-  const setup = await readFile(new URL('../supabase/setup.sql', import.meta.url), 'utf8');
-  const migration = await readFile(new URL('../supabase/booking-updates.sql', import.meta.url), 'utf8');
+  const setup = await sql('setup.sql');
+  const migration = await sql('booking-updates.sql');
   async function role(name, user, action) {
     await db.query("select set_config('request.jwt.claim.sub', $1, false)", [user || '']);
     await db.exec(`set role ${name}`);

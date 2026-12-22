@@ -1,9 +1,7 @@
--- Run after staff-access.sql. Rerun after it or setup.sql.
 -- Phones match on their last 10 digits, so +44 and 07 versions of a number are the same.
 -- A different phone on a car with an active booking is asked whether to change that booking.
 -- Completed jobs never block new bookings, and keep a permanent copy of who and what they were.
 -- Online bookings need an email, which is kept on the job.
-begin;
 
 alter table public.jobs add column if not exists contact_name text not null default '' check (length(contact_name) <= 170);
 alter table public.jobs add column if not exists contact_phone text not null default '' check (length(contact_phone) <= 25);
@@ -248,4 +246,3 @@ begin
 end;
 $$;
 
-commit;

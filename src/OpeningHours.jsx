@@ -37,7 +37,7 @@ export default function OpeningHours() {
   const [error, setError] = useState('');
   useEffect(() => {
     supabase.rpc('get_booking_settings').then(({ data, error: dbError }) => {
-      if (dbError || !data) { setError('Opening hours can be changed here once owner-tools.sql has been run in Supabase.'); return; }
+      if (dbError || !data) { setError('Opening hours can be changed here once the latest database changes are deployed.'); return; }
       const loaded = { ...DEFAULT_SETTINGS, ...data };
       setSettings(loaded);
       setSaved(JSON.stringify(loaded));

@@ -1,11 +1,8 @@
--- Run after feedback.sql. Safe to rerun.
 -- Adds MOT and service reminder sign-ups, guide prices for the website, "ready for collection"
 -- on the customer's booking page, and the vehicle health check link with an approve button.
 -- Customers only reach these through the site's server functions, never directly.
-begin;
 
--- Two-step login for staff. The same definitions are in staff-access.sql for new installations;
--- they're repeated here so an existing site gets them by running this file alone.
+-- Two-step login for staff. Also in the staff-access migration; repeated here for sites set up before it was added.
 -- Staff who have turned on two-step login must have used it in this session (Supabase marks the session aal2).
 -- Staff who haven't turned it on are not affected.
 create or replace function public.mfa_satisfied()
@@ -269,4 +266,3 @@ $$;
 revoke all on function public.health_check_link(bigint) from public, anon;
 grant execute on function public.health_check_link(bigint) to authenticated;
 
-commit;

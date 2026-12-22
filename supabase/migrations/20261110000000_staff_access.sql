@@ -1,8 +1,5 @@
--- Run after every other migration, including job-photos.sql. Rerun after any of them.
 -- Replaces the single owner check with per-person permissions. Table access is withdrawn, so
--- signed-in users can only act through the checked functions below. Deploy the matching
--- frontend straight after running this.
-begin;
+-- signed-in users can only act through the checked functions below.
 
 create table if not exists public.staff (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -421,4 +418,3 @@ drop policy if exists owner_remove_job_photos on storage.objects;
 create policy owner_remove_job_photos on storage.objects for delete to authenticated
   using (bucket_id = 'job-photos' and (public.has_permission('job_cards') or public.has_permission('bookings_delete')));
 
-commit;
