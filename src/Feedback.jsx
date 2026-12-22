@@ -131,7 +131,7 @@ export function FeedbackAdmin() {
   const load = useCallback(async () => {
     setError('');
     const { data, error: dbError } = await supabase.rpc('list_feedback');
-    if (dbError) { setError(dbError.code === 'PGRST202' ? 'Reviews are not set up yet. Run supabase/feedback.sql in Supabase.' : dbError.message); setItems([]); return; }
+    if (dbError) { setError(dbError.code === 'PGRST202' ? 'Reviews are not set up in the database yet. They switch on once the latest database changes are deployed.' : dbError.message); setItems([]); return; }
     setItems(data || []);
   }, []);
   useEffect(() => { void load(); }, [load]);

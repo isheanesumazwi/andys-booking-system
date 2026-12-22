@@ -42,7 +42,7 @@ export function PriceGuideEditor() {
     let alive = true;
     supabase.rpc('get_price_guide').then(({ data, error: dbError }) => {
       if (!alive) return;
-      if (dbError) { setError(dbError.code === 'PGRST202' ? 'Guide prices are not set up yet. Run supabase/customer-tools.sql in Supabase.' : dbError.message); setItems([]); return; }
+      if (dbError) { setError(dbError.code === 'PGRST202' ? 'Guide prices are not set up in the database yet. They switch on once the latest database changes are deployed.' : dbError.message); setItems([]); return; }
       setItems((data || []).map((item) => ({ job: item.job, price: String(item.price), note: item.note || '' })));
     });
     return () => { alive = false; };

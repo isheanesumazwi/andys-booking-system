@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { staffAccount } from '../server/staff.js';
 import { jobProgress } from '../src/jobCard.js';
 import { CUSTOM_ROLE, PERMISSIONS, ROLES, roleFor } from '../src/permissions.js';
+import { sql } from './sql.js';
 
-const sql = (name) => readFile(new URL(`../supabase/${name}`, import.meta.url), 'utf8');
 const owner = '11111111-1111-4111-8111-111111111111';
 const mechanic = '22222222-2222-4222-8222-222222222222';
 const desk = '33333333-3333-4333-8333-333333333333';

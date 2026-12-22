@@ -77,7 +77,7 @@ export function ReminderSignups({ canManage }) {
   const [error, setError] = useState('');
   const load = useCallback(async () => {
     const { data, error: dbError } = await supabase.rpc('list_reminder_signups');
-    if (dbError) { setError(dbError.code === 'PGRST202' ? 'Reminder sign-ups are not set up yet. Run supabase/customer-tools.sql in Supabase.' : dbError.message); setItems([]); return; }
+    if (dbError) { setError(dbError.code === 'PGRST202' ? 'Reminder sign-ups are not set up in the database yet. They switch on once the latest database changes are deployed.' : dbError.message); setItems([]); return; }
     setError('');
     setItems(data || []);
   }, []);

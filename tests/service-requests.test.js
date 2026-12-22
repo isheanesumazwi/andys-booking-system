@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
+import { sql } from './sql.js';
 
 const owner = '11111111-1111-4111-8111-111111111111';
-const sql = (name) => readFile(new URL(`../supabase/${name}`, import.meta.url), 'utf8');
 
 test('customers can describe any work they need', async (t) => {
   const db = new PGlite();

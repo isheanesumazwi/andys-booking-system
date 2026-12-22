@@ -1,8 +1,6 @@
--- Run after owner-tools.sql. Safe to rerun.
 -- Adds customer ratings and suggestions. Anyone can send one through the site's /api/feedback
 -- function. Only people with the Admin centre permission can read them, and the site only shows
 -- reviews that the customer agreed to share and an admin has approved.
-begin;
 
 create table if not exists public.feedback (
   id bigint generated always as identity primary key,
@@ -117,4 +115,3 @@ $$;
 revoke all on function public.delete_feedback(bigint) from public, anon;
 grant execute on function public.delete_feedback(bigint) to authenticated;
 
-commit;

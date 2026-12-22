@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { addressLookup } from '../server/address.js';
 import { BOOKING_SLOTS, bookingDates, isAutoConfirmed, normalizePostcode, slotLabel, validPostcode } from '../src/utils.js';
+import { sql } from './sql.js';
 
 const owner = '11111111-1111-4111-8111-111111111111';
-const sql = (name) => readFile(new URL(`../supabase/${name}`, import.meta.url), 'utf8');
 const json = (status, body) => new Response(JSON.stringify(body), { status });
 
 test('booking helpers cover slots, days, postcodes and automatic confirmation', () => {

@@ -1,0 +1,4 @@
+# Supabase settings for this repository.
+# The Supabase GitHub integration applies new files in supabase/migrations to the live database
+# when they are merged into main. Other settings in this file are not deployed to production.
+project_id = "andys-booking-system"

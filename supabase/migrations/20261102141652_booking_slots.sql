@@ -1,9 +1,6 @@
--- Run after setup.sql, booking-updates.sql, job-cards.sql and service-requests.sql.
 -- Adds customer addresses, one-hour time slots, Wednesday/Thursday online booking and
 -- automatic confirmation of interim, full and major services. All rules are enforced here.
--- The older intake RPCs are withdrawn because they bypass these rules, so deploy the
--- matching frontend straight after running this. Rerun after booking-updates or service-requests.
-begin;
+-- The older intake RPCs are withdrawn because they bypass these rules.
 
 alter table public.jobs add column if not exists booking_time time;
 alter table public.jobs add column if not exists customer_address text not null default '';
@@ -181,4 +178,3 @@ $$;
 revoke all on function public.amend_booking(bigint,jsonb) from public, anon;
 grant execute on function public.amend_booking(bigint,jsonb) to authenticated;
 
-commit;

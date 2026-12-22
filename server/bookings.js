@@ -67,7 +67,7 @@ export async function bookOnline(method, body, env, { fetcher = fetch, send = nu
     try {
       booking = await rpc(url, serviceKey, 'book_online', { p_details: details }, fetcher);
     } catch (err) {
-      // Until owner-tools.sql is run the database only has the older public function.
+      // A database without the owner tools migration only has the older public function.
       if (err.code !== 'PGRST202') throw err;
       const { privacy_accepted: _, ...older } = details;
       return { status: 200, body: { status: await rpc(url, anonKey, 'create_booking', { p_details: older }, fetcher) } };
@@ -88,7 +88,7 @@ export async function manageBooking(method, token, body, env, { fetcher = fetch,
     if (method === 'GET') {
       const booking = await rpc(url, serviceKey, 'booking_by_token', { p_token: key }, fetcher);
       if (!booking) return { status: 404, body: { error: 'This booking link is not valid.' } };
-      // Ready for collection and the health check come from customer-tools.sql. Until it is run, they're simply left out.
+      // Ready for collection and the health check come from the customer tools migration. Without it, they're simply left out.
       let progress = null;
       try { progress = await rpc(url, serviceKey, 'booking_progress_by_token', { p_token: key }, fetcher); } catch { progress = null; }
       return { status: 200, body: { booking: progress ? { ...booking, ...progress } : booking } };

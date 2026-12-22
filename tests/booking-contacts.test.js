@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { jobContact, jobMatches } from '../src/utils.js';
+import { sql } from './sql.js';
 
-const sql = (name) => readFile(new URL(`../supabase/${name}`, import.meta.url), 'utf8');
 const owner = '11111111-1111-4111-8111-111111111111';
 
 test('known vehicles booked with a different phone are held for review', async (t) => {

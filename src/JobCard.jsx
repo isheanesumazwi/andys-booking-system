@@ -327,7 +327,7 @@ export function HealthCheckSender({ jobId, phone, firstName, car }) {
     let alive = true;
     supabase.rpc('health_check_link', { p_job_id: jobId }).then(({ data, error: dbError }) => {
       if (!alive) return;
-      if (dbError) { setError(dbError.code === 'PGRST202' ? 'Health checks are not set up yet. Run supabase/customer-tools.sql in Supabase.' : dbError.message); return; }
+      if (dbError) { setError(dbError.code === 'PGRST202' ? 'Health checks are not set up in the database yet. They switch on once the latest database changes are deployed.' : dbError.message); return; }
       setLink({ url: `${window.location.origin}/health?t=${data.token}`, approval: data.approval });
     });
     return () => { alive = false; };

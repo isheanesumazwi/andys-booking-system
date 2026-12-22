@@ -1,6 +1,4 @@
--- Run after setup.sql and booking-updates.sql, including on existing installations.
 -- Adds the workshop job card (service checklist, inspection, parts, labour and QC) to each job.
-begin;
 
 alter table public.jobs add column if not exists job_card jsonb not null default '{}'::jsonb;
 alter table public.jobs drop constraint if exists jobs_job_card_check;
@@ -26,4 +24,3 @@ $$;
 revoke all on function public.save_job_card(bigint,jsonb) from public, anon;
 grant execute on function public.save_job_card(bigint,jsonb) to authenticated;
 
-commit;

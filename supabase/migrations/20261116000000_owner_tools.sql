@@ -1,9 +1,7 @@
--- Run after booking-contacts.sql, once the matching site is live. Rerun after it.
 -- Adds Cancelled and No-show, opening days, hours and holidays the owner can change,
 -- private links customers use to cancel or move a booking, and online booking checks
 -- (privacy consent and a daily limit per phone). Online bookings now go through the
 -- site's /api/book function, so the public can no longer call create_booking directly.
-begin;
 
 alter table public.jobs drop constraint if exists jobs_status_check;
 alter table public.jobs add constraint jobs_status_check check (status in
@@ -598,4 +596,3 @@ $$;
 revoke all on function public.booking_email_details(bigint) from public, anon, authenticated;
 grant execute on function public.booking_email_details(bigint) to service_role;
 
-commit;
